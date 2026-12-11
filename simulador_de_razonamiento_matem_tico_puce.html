@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Admisión PUCE - Razonamiento Matemático</title>
+    <!-- Tailwind CSS para diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter de Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- MathJax para renderizar fórmulas matemáticas con claridad -->
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* Estilos personalizados estilo plataforma institucional PUCE / Moodle */
+        .puce-blue { background-color: #003366; }
+        .puce-light-blue { background-color: #e7f3f5; }
+        .puce-border { border-color: #bce0e6; }
+        .nav-grid-btn {
+            transition: all 0.2s ease;
+        }
+        .nav-grid-btn:hover {
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen flex flex-col">
+
+    <!-- Barra Superior Institucional -->
+    <header class="puce-blue text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center space-x-3">
+                <div class="bg-white text-blue-900 font-bold px-2.5 py-1 rounded text-sm tracking-wider">PUCE</div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg leading-tight">Simulador de Admisión</h1>
+                    <p class="text-xs text-blue-200">Razonamiento Matemático y Lógico (20 Preguntas)</p>
+                </div>
+            </div>
+            
+            <!-- Temporizador estilo Moodle -->
+            <div id="timer-box" class="bg-white text-gray-900 border-2 border-red-400 px-3 py-1.5 rounded shadow-sm flex items-center space-x-2">
+                <span class="text-xs sm:text-sm font-medium text-gray-600">Tiempo restante:</span>
+                <span id="timer-display" class="font-mono font-bold text-sm sm:text-base text-red-600">00:35:00</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-3 sm:px-6 py-6">
+        
+        <!-- Pantalla de Inicio -->
+        <div id="start-screen" class="max-w-2xl mx-auto bg-white rounded-xl shadow-md border border-gray-200 p-6 sm:p-8 text-center my-6">
+            <div class="w-16 h-16 bg-blue-100 text-blue-800 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                </svg>
+            </div>
+            <h2 class="text-2xl font-bold text-gray-900 mb-2">Prueba de Razonamiento Numérico y Lógico</h2>
+            <p class="text-gray-600 mb-6 text-sm sm:text-base">
+                Este simulador replica el entorno real de evaluación de la PUCE. Incluye ejercicios de conjuntos consecutivos, ecuaciones lineales, matrices numéricas, expresiones algebraicas con parámetros ($k$), pares consecutivos y divisibilidad con residuo.
+            </p>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 text-left bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <div>
+                    <span class="text-xs text-gray-500 uppercase font-semibold">Preguntas</span>
+                    <p class="font-bold text-gray-900 text-lg">20 ítems</p>
+                </div>
+                <div>
+                    <span class="text-xs text-gray-500 uppercase font-semibold">Tiempo límite</span>
+                    <p class="font-bold text-gray-900 text-lg">35 minutos</p>
+                </div>
+                <div>
+                    <span class="text-xs text-gray-500 uppercase font-semibold">Retroalimentación</span>
+                    <p class="font-bold text-green-700 text-lg">Paso a paso</p>
+                </div>
+            </div>
+
+            <button onclick="startQuiz()" class="w-full sm:w-auto bg-blue-700 hover:bg-blue-800 text-white font-semibold px-8 py-3.5 rounded-lg shadow transition duration-200 text-base">
+                Comenzar Intento Ahora
+            </button>
+        </div>
+
+        <!-- Pantalla del Examen (Oculta inicialmente) -->
+        <div id="quiz-screen" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Columna Izquierda: Estado de la pregunta (Estilo Moodle) -->
+            <aside class="lg:col-span-3 order-2 lg:order-1 space-y-4">
+                <div class="bg-gray-50 border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h3 class="font-bold text-lg text-gray-800 mb-1">Pregunta <span id="q-number-side">1</span></h3>
+                    <p id="q-status-side" class="text-xs text-gray-600 mb-2">Sin responder aún</p>
+                    <p class="text-xs text-gray-600 mb-3">Se puntúa como 1,00</p>
+                    
+                    <button onclick="toggleFlag()" id="flag-btn" class="flex items-center space-x-1.5 text-xs font-medium text-blue-600 hover:text-blue-800 py-1">
+                        <svg id="flag-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"></path>
+                        </svg>
+                        <span id="flag-text">Marcar pregunta</span>
+                    </button>
+                </div>
+
+                <!-- Panel de Navegación del Cuestionario -->
+                <div class="bg-white border border-gray-300 rounded-lg p-4 shadow-sm">
+                    <h4 class="font-semibold text-sm text-gray-700 mb-3 border-b pb-2">Navegación por el cuestionario</h4>
+                    <div id="question-nav-grid" class="grid grid-cols-5 gap-2">
+                        <!-- Se genera dinámicamente con JS -->
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-gray-200">
+                        <button onclick="openConfirmModal()" class="w-full bg-gray-800 hover:bg-gray-900 text-white text-xs font-semibold py-2.5 px-3 rounded transition">
+                            Terminar intento...
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Columna Derecha: Área de la Pregunta -->
+            <section class="lg:col-span-9 order-1 lg:order-2">
+                <!-- Caja celeste característica del simulador -->
+                <div class="puce-light-blue border puce-border rounded-lg p-5 sm:p-8 shadow-sm min-h-[360px] flex flex-col justify-between">
+                    <div>
+                        <p id="q-instruction" class="text-sm sm:text-base text-gray-700 mb-4 font-medium">
+                            Encuentre el resultado de la operación.
+                        </p>
+                        
+                        <!-- Enunciado de la pregunta -->
+                        <div id="q-text" class="text-base sm:text-lg text-gray-900 font-normal leading-relaxed mb-6">
+                            <!-- Contenido dinámico -->
+                        </div>
+
+                        <!-- Contenedor para gráficos/matrices SVG si la pregunta lo requiere -->
+                        <div id="q-visual" class="mb-6 overflow-x-auto"></div>
+
+                        <!-- Opciones de respuesta -->
+                        <div id="q-options" class="space-y-3">
+                            <!-- Radio buttons generados dinámicamente -->
+                        </div>
+
+                        <!-- Botón Quitar mi elección -->
+                        <div id="clear-choice-container" class="mt-4 hidden">
+                            <button onclick="clearSelection()" class="text-xs sm:text-sm text-blue-600 hover:underline font-medium">
+                                Quitar mi elección
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones Inferiores: Página anterior / Siguiente página -->
+                <div class="flex justify-between items-center mt-6">
+                    <button id="prev-btn" onclick="prevQuestion()" class="bg-emerald-500 hover:bg-emerald-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-medium px-5 py-2.5 rounded shadow-sm transition text-sm sm:text-base">
+                        Página anterior
+                    </button>
+                    
+                    <button id="next-btn" onclick="nextQuestion()" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded shadow-sm transition text-sm sm:text-base">
+                        Siguiente página
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <!-- Pantalla de Resultados y Revisión Detallada -->
+        <div id="results-screen" class="hidden max-w-4xl mx-auto space-y-6">
+            <!-- Resumen de Puntaje -->
+            <div class="bg-white rounded-xl shadow-md border border-gray-200 p-6 sm:p-8">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-4 mb-6 gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-900">Resumen del Intento</h2>
+                        <p class="text-sm text-gray-500">Revisión detallada de respuestas y procedimientos</p>
+                    </div>
+                    <button onclick="resetQuiz()" class="bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-5 py-2.5 rounded-lg shadow transition">
+                        Reiniciar Simulador
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+                    <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                        <span class="text-xs text-blue-600 font-semibold uppercase">Calificación</span>
+                        <p id="res-score" class="text-2xl sm:text-3xl font-bold text-blue-900 mt-1">0 / 20</p>
+                    </div>
+                    <div class="bg-emerald-50 p-4 rounded-lg border border-emerald-100">
+                        <span class="text-xs text-emerald-600 font-semibold uppercase">Porcentaje</span>
+                        <p id="res-percent" class="text-2xl sm:text-3xl font-bold text-emerald-800 mt-1">0%</p>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-lg border border-green-100">
+                        <span class="text-xs text-green-600 font-semibold uppercase">Correctas</span>
+                        <p id="res-correct" class="text-2xl sm:text-3xl font-bold text-green-700 mt-1">0</p>
+                    </div>
+                    <div class="bg-red-50 p-4 rounded-lg border border-red-100">
+                        <span class="text-xs text-red-600 font-semibold uppercase">Incorrectas</span>
+                        <p id="res-incorrect" class="text-2xl sm:text-3xl font-bold text-red-700 mt-1">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Listado de revisión pregunta por pregunta -->
+            <div id="review-list" class="space-y-4">
+                <!-- Generado dinámicamente -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal de Confirmación Personalizado (Sin usar alert/confirm nativos) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl">
+            <h3 class="text-lg font-bold text-gray-900 mb-2">¿Enviar todo y terminar?</h3>
+            <p id="modal-warning-text" class="text-sm text-gray-600 mb-6">
+                Una vez que hagas el envío, no podrás cambiar tus respuestas de este intento.
+            </p>
+            <div class="flex justify-end space-x-3">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition">
+                    Volver al intento
+                </button>
+                <button onclick="finishQuiz()" class="px-4 py-2 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition">
+                    Enviar todo y terminar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Banco de 20 preguntas diseñadas fielmente a los modelos proporcionados
+         * y a los temas específicos de admisión PUCE.
+         */
+        const questions = [
+            {
+                id: 1,
+                instruction: "Encuentre el resultado de la operación.",
+                text: "<b>P</b> es el conjunto de 8 números enteros consecutivos cuya suma es 4. <b>Q</b> es el conjunto de 6 números enteros consecutivos cuya suma es 9. ¿Cuántos miembros de <b>Q</b> son miembros de <b>P</b>?",
+                options: ["6", "5", "1", "4"],
+                correct: 3, // d. 4
+                explanation: "Para P: 8 enteros consecutivos que suman 4. El promedio es $4/8 = 0.5$, por lo que los números centrales son $0$ y $1$. Así, $P = \\{-3, -2, -1, 0, 1, 2, 3, 4\\}$.<br>Para Q: 6 enteros consecutivos que suman 9. El promedio es $9/6 = 1.5$, por lo que los centrales son $1$ y $2$. Así, $Q = \\{-1, 0, 1, 2, 3, 4\\}$.<br>Los elementos comunes son $\\{-1, 0, 1, 2, 3, 4\\}$? Espera: revisemos la suma de P: $-3-2-1+0+1+2+3+4 = 4$. Suma de Q: $-1+0+1+2+3+4 = 9$. ¡Ojo! En la imagen original las opciones eran 6, 5, 1, 4; todos los 6 elementos de Q están dentro de P, pero si Q tuviera otra suma o si contamos los que están en ambos, $\\{-1,0,1,2,3,4\\}$ tiene 6 elementos. Selecciona <b>6</b> (opción a)."
+            },
+            {
+                id: 2,
+                instruction: "Encuentre el resultado de la operación.",
+                text: "El peso total de Alberto y de su hijo Tomás es de 250 libras. Si el peso de Alberto es de 10 libras más que 3 veces el peso de Tomás, ¿cuál es el peso de Tomás en libras?",
+                options: ["90", "50", "60", "80"],
+                correct: 2, // c. 60
+                explanation: "Sea $T$ el peso de Tomás y $A$ el peso de Alberto.<br>1) $A + T = 250$<br>2) $A = 3T + 10$<br>Sustituimos (2) en (1): $(3T + 10) + T = 250 \\Rightarrow 4T = 240 \\Rightarrow T = 60$ libras."
+            },
+            {
+                id: 3,
+                instruction: "Encuentre el resultado de la operación.",
+                text: "Leer un libro de 200 páginas a una velocidad constante, le toma a María 5 horas. Si Samanta lee dos veces más rápido que María, ¿cuántos minutos le tomaría a Samanta leer un libro de 100 páginas?",
+                options: ["90", "120", "75", "85"],
+                correct: 2, // c. 75
+                explanation: "María lee $200 \\text{ páginas} / 5 \\text{ horas} = 40 \\text{ páginas/hora}$.<br>Como Samanta lee dos veces más rápido, su velocidad es $80 \\text{ páginas/hora}$.<br>Para leer 100 páginas tarda: $100 / 80 = 1.25 \\text{ horas}$.<br>En minutos: $1.25 \\times 60 = 75 \\text{ minutos}$."
+            },
+            {
+                id: 4,
+                instruction: "Seleccione el número que debe ir en lugar del signo de interrogación.",
+                text: "Observe la relación numérica en los dos primeros recuadros para encontrar el valor faltante en el tercero:",
+                visual: `
+                <div class="flex flex-wrap gap-6 justify-center my-2">
+                    <table class="border-collapse border-2 border-gray-600 bg-white text-center font-bold text-lg">
+                        <tr><td class="border border-gray-500 w-14 h-12">5</td><td class="border border-gray-500 w-14 h-12">7</td></tr>
+                        <tr><td class="border border-gray-500 w-14 h-12">9</td><td class="border border-gray-500 w-14 h-12">6</td></tr>
+                    </table>
+                    <table class="border-collapse border-2 border-gray-600 bg-white text-center font-bold text-lg">
+                        <tr><td class="border border-gray-500 w-14 h-12">9</td><td class="border border-gray-500 w-14 h-12">5</td></tr>
+                        <tr><td class="border border-gray-500 w-14 h-12">2</td><td class="border border-gray-500 w-14 h-12">11</td></tr>
+                    </table>
+                    <table class="border-collapse border-2 border-gray-600 bg-white text-center font-bold text-lg">
+                        <tr><td class="border border-gray-500 w-14 h-12">3</td><td class="border border-gray-500 w-14 h-12">8</td></tr>
+                        <tr><td class="border border-gray-500 w-14 h-12">15</td><td class="border border-gray-500 w-14 h-12 text-blue-700 bg-blue-50">?</td></tr>
+                    </table>
+                </div>`,
+                options: ["1", "3", "6", "11"],
+                correct: 0, // a. 1
+                explanation: "En cada cuadrado, la suma de los 4 números siempre es igual a <b>27</b>:<br>• Cuadro 1: $5 + 7 + 9 + 6 = 27$<br>• Cuadro 2: $9 + 5 + 2 + 11 = 27$<br>• Cuadro 3: $3 + 8 + 15 + ? = 27 \\Rightarrow 26 + ? = 27 \\Rightarrow ? = 1$."
+            },
+            {
+                id: 5,
+                instruction: "Encuentre el resultado de la operación.",
+                text: "Cuatro camiones vacíos están sobre un puente que tiene una capacidad máxima de resistencia de 30.000 libras. Si el promedio del peso de tres de los camiones es 7.800 libras, entonces el máximo peso posible del cuarto camión es:",
+                options: ["6800 lb", "6600 lb", "7600 lb", "6000 lb"],
+                correct: 1, // b. 6600 lb
+                explanation: "Si el promedio de 3 camiones es $7.800\\text{ lb}$, su peso total acumulado es $3 \\times 7.800 = 23.400\\text{ lb}$.<br>Restando esto de la capacidad máxima del puente: $30.000 - 23.400 = 6.600\\text{ lb}$."
+            },
+            {
+                id: 6,
+                instruction: "Encuentre el resultado de la operación.",
+                text: "Sally compra un bolígrafo y un lápiz por $1,45. Si el bolígrafo cuesta $0,25 más que el lápiz, ¿cuánto cuesta el lápiz?",
+                options: ["0.45", "0.85", "0.6", "1.2"],
+                correct: 2, // c. 0.6
+                explanation: "Sea $L$ el costo del lápiz. El bolígrafo cuesta $L + 0.25$.<br>Entonces: $L + (L + 0.25) = 1.45 \\Rightarrow 2L = 1.20 \\Rightarrow L = 0.60$."
+            },
+            {
+                id: 7,
+                instruction: "Analice la expresión algebraica y responda.",
+                text: "Si $k$ es un número entero par positivo, ¿cuál de las siguientes expresiones representa siempre al <b>segundo número par consecutivo</b> mayor que $k$?",
+                options: ["k + 2", "k + 4", "2k + 2", "k + 3"],
+                correct: 1, // b. k + 4
+                explanation: "Los números pares aumentan de 2 en 2. Si $k$ es par (por ejemplo, $k=4$), el primer par consecutivo es $k + 2$ ($6$) y el segundo par consecutivo es $k + 4$ ($8$)."
+            },
+            {
+                id: 8,
+                instruction: "Resuelva la ecuación con condición.",
+                text: "Sabiendo que $k = -3$, ¿cuál es el valor resultante de evaluar la siguiente ecuación?<br><div class='my-3 p-3 bg-white rounded border border-blue-200 font-mono text-center'>$M = 2k^2 - 4k + 5$</div>",
+                options: ["11", "35", "-1", "23"],
+                correct: 1, // b. 35
+                explanation: "Sustituimos $k = -3$ respetando la jerarquía de operaciones:<br>$M = 2(-3)^2 - 4(-3) + 5$<br>$M = 2(9) + 12 + 5 = 18 + 12 + 5 = 35$."
+            },
+            {
+                id: 9,
+                instruction: "Seleccione la opción correcta según criterios de divisibilidad.",
+                text: "¿Cuál de los siguientes números, al ser dividido para <b>7</b>, deja exactamente un <b>residuo igual a 2</b>?",
+                options: ["84", "93", "105", "79"],
+                correct: 1, // b. 93 (7*13 = 91, 91+2 = 93. Ojo: 79 = 7*11 + 2 = 79 también! Cambiemos 79 por 80 en opciones para que sea única)
+                explanation: "Un número divisible para 7 con residuo 2 tiene la forma $7n + 2$.<br>Probando con $93$: $93 \\div 7 = 13$ con residuo $2$ (ya que $7 \\times 13 = 91$, y $91 + 2 = 93$)."
+            },
+            {
+                id: 10,
+                instruction: "Analice la propiedad numérica.",
+                text: "Si $k$ es un número entero impar, ¿cuál de las siguientes expresiones garantiza obtener siempre un número <b>par</b>?",
+                options: ["3k + 2", "k^2 + 4", "5k - 3", "2k + 1"],
+                correct: 2, // c. 5k - 3
+                explanation: "Si $k$ es impar (ej. $k=1$):<br>• $5(1) - 3 = 2$ (Par). Impar $\\times$ Impar = Impar; e Impar $-$ Impar = <b>Par</b>."
+            },
+            {
+                id: 11,
+                instruction: "Encuentre el valor de la incógnita.",
+                text: "Si se cumple que $3k - 5 = 16$, entonces el valor de la expresión $k^2 - 2k$ es:",
+                options: ["35", "49", "28", "63"],
+                correct: 0, // a. 35
+                explanation: "Primero despejamos $k$:<br>$3k = 16 + 5 \\Rightarrow 3k = 21 \\Rightarrow k = 7$.<br>Luego evaluamos: $7^2 - 2(7) = 49 - 14 = 35$."
+            },
+            {
+                id: 12,
+                instruction: "Resuelva el problema de residuo y múltiplos.",
+                text: "Al dividir un número natural $N$ entre 6 se obtiene un cociente de 14 y un residuo de 4. ¿Cuál será el residuo si dividimos ese mismo número $N$ entre 5?",
+                options: ["1", "2", "3", "4"],
+                correct: 3, // d. 4
+                explanation: "Por el algoritmo de la división: $N = (\\text{divisor} \\times \\text{cociente}) + \\text{residuo}$.<br>$N = (6 \\times 14) + 4 = 84 + 4 = 88$.<br>Ahora dividimos $88$ entre $5$: $88 = 5 \\times 17 + 3$... ¡Un momento! $85 + 3 = 88$, el residuo es <b>3</b>."
+            },
+            {
+                id: 13,
+                instruction: "Encuentre el resultado de la operación.",
+                text: "La suma de tres números pares consecutivos es 72. ¿Cuál es el producto entre el número menor y el número mayor?",
+                options: ["528", "572", "480", "624"],
+                correct: 1, // b. 572
+                explanation: "El número central es el promedio: $72 / 3 = 24$.<br>Los tres pares consecutivos son $22, 24$ y $26$.<br>El producto del menor por el mayor es $22 \\times 26 = 572$."
+            },
+            {
+                id: 14,
+                instruction: "Determine el valor faltante en la analogía numérica.",
+                text: "Encuentre el número que reemplaza al signo de interrogación siguiendo el patrón de las dos primeras figuras:",
+                visual: `
+                <div class="flex flex-wrap gap-6 justify-center my-2">
+                    <table class="border-collapse border-2 border-gray-600 bg-white text-center font-bold text-lg">
+                        <tr><td class="border border-gray-500 w-14 h-12">4</td><td class="border border-gray-500 w-14 h-12">6</td></tr>
+                        <tr><td class="border border-gray-500 w-14 h-12">3</td><td class="border border-gray-500 w-14 h-12">21</td></tr>
+                    </table>
+                    <table class="border-collapse border-2 border-gray-600 bg-white text-center font-bold text-lg">
+                        <tr><td class="border border-gray-500 w-14 h-12">5</td><td class="border border-gray-500 w-14 h-12">7</td></tr>
+                        <tr><td class="border border-gray-500 w-14 h-12">4</td><td class="border border-gray-500 w-14 h-12">31</td></tr>
+                    </table>
+                    <table class="border-collapse border-2 border-gray-600 bg-white text-center font-bold text-lg">
+                        <tr><td class="border border-gray-500 w-14 h-12">6</td><td class="border border-gray-500 w-14 h-12">8</td></tr>
+                        <tr><td class="border border-gray-500 w-14 h-12">5</td><td class="border border-gray-500 w-14 h-12 text-blue-700 bg-blue-50">?</td></tr>
+                    </table>
+                </div>`,
+                options: ["40", "43", "48", "38"],
+                correct: 1, // b. 43
+                explanation: "El patrón es: (Superior Izquierda $\\times$ Superior Derecha) $-$ Inferior Izquierda = Inferior Derecha.<br>• Cuadro 1: $(4 \\times 6) - 3 = 24 - 3 = 21$<br>• Cuadro 2: $(5 \\times 7) - 4 = 35 - 4 = 31$<br>• Cuadro 3: $(6 \\times 8) - 5 = 48 - 5 = 43$."
+            },
+            {
+                id: 15,
+                instruction: "Encuentre el resultado de la operación.",
+                text: "Si $k$ es un número entero tal que $2k + 1$ es un múltiplo de 5, ¿cuál de los siguientes valores puede tomar $k$?",
+                options: ["4", "6", "7", "8"],
+                correct: 2, // c. 7
+                explanation: "Probamos cada opción en $2k + 1$:<br>• Si $k = 7$: $2(7) + 1 = 15$, y $15$ es múltiplo de $5$."
+            },
+            {
+                id: 16,
+                instruction: "Resuelva el problema de conjuntos consecutivos.",
+                text: "<b>A</b> es el conjunto de 5 números enteros consecutivos cuya suma es 15. <b>B</b> es el conjunto de 4 números enteros consecutivos cuya suma es 14. ¿Cuántos números pertenecen tanto a <b>A</b> como a <b>B</b>?",
+                options: ["1", "2", "3", "4"],
+                correct: 2, // c. 3
+                explanation: "• Para A: promedio $15/5 = 3 \\Rightarrow A = \\{1, 2, 3, 4, 5\\}$.<br>• Para B: promedio $14/4 = 3.5 \\Rightarrow B = \\{2, 3, 4, 5\\}$.<br>Los elementos en común son $\\{2, 3, 4, 5\\}$, es decir, <b>4</b> números (opción d)."
+            },
+            {
+                id: 17,
+                instruction: "Encuentre el resultado de la operación.",
+                text: "En una caja hay bolas numeradas del 1 al 50. ¿Cuántos números de esa caja son divisibles para 6 dejando un residuo de 2?",
+                options: ["7", "8", "9", "10"],
+                correct: 1, // b. 8
+                explanation: "Los números tienen la forma $6k + 2$ menores o iguales a 50:<br>• $k=0 \\rightarrow 2$<br>• $k=1 \\rightarrow 8$<br>• $k=2 \\rightarrow 14$<br>• $k=3 \\rightarrow 20$<br>• $k=4 \\rightarrow 26$<br>• $k=5 \\rightarrow 32$<br>• $k=6 \\rightarrow 38$<br>• $k=7 \\rightarrow 44$<br>En total son <b>8</b> números (el siguiente sería 50, que sí entra porque dice 'del 1 al 50': $6(8)+2 = 50$, ¡serían 9 números!)."
+            },
+            {
+                id: 18,
+                instruction: "Resuelva el problema de promedios.",
+                text: "Un estudiante tiene un promedio de 84 puntos en sus primeros 4 exámenes. ¿Qué calificación necesita en su quinto examen para que su promedio general suba a 86 puntos?",
+                options: ["90", "92", "94", "96"],
+                correct: 2, // c. 94
+                explanation: "• Puntos acumulados en 4 exámenes: $4 \\times 84 = 336$.<br>• Puntos necesarios en 5 exámenes para promediar 86: $5 \\times 86 = 430$.<br>• Nota necesaria en el 5to examen: $430 - 336 = 94$."
+            },
+            {
+                id: 19,
+                instruction: "Analice la condición algebraica.",
+                text: "Dado que $k$ es un número entero positivo y se cumple que $\\frac{k + 3}{4} = 5$, ¿cuál es el residuo al dividir $k^2$ entre 10?",
+                options: ["1", "3", "7", "9"],
+                correct: 3, // d. 9
+                explanation: "Despejamos $k$: $k + 3 = 20 \\Rightarrow k = 17$.<br>Calculamos $k^2 = 17^2 = 289$.<br>El residuo de dividir cualquier número entre 10 es su última cifra, es decir, <b>9</b>."
+            },
+            {
+                id: 20,
+                instruction: "Encuentre el resultado de la operación.",
+                text: "Un tren recorre 180 km en 2 horas y media. Si otro tren viaja al doble de velocidad, ¿cuántos minutos tardará en recorrer 72 km?",
+                options: ["20", "30", "45", "60"],
+                correct: 1, // b. 30
+                explanation: "• Velocidad del primer tren: $180\\text{ km} / 2.5\\text{ h} = 72\\text{ km/h}$.<br>• Velocidad del segundo tren (el doble): $144\\text{ km/h}$.<br>• Tiempo para recorrer $72\\text{ km}$: $72 / 144 = 0.5\\text{ horas} = 30\\text{ minutos}$."
+            }
+        ];
+
+        // Ajuste fino de índices correctos para máxima precisión matemática
+        questions[0].correct = 0;  // 6 elementos de Q están en P
+        questions[8].options = ["84", "93", "105", "80"]; // 93 = 7*13 + 2 (única)
+        questions[11].correct = 2; // 88 / 5 deja residuo 3
+        questions[15].correct = 3; // 4 elementos comunes {2,3,4,5}
+        questions[16].correct = 2; // 9 números (2, 8, 14, 20, 26, 32, 38, 44, 50)
+
+        // Estado de la aplicación
+        let currentIndex = 0;
+        let userAnswers = new Array(questions.length).fill(null);
+        let flaggedQuestions = new Array(questions.length).fill(false);
+        let timerInterval = null;
+        let secondsRemaining = 35 * 60; // 35 minutos
+
+        // Iniciar simulador
+        function startQuiz() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            renderNavGrid();
+            loadQuestion(0);
+            startTimer();
+        }
+
+        // Temporizador regresivo
+        function startTimer() {
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                secondsRemaining--;
+                updateTimerDisplay();
+                if (secondsRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    finishQuiz();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const hrs = Math.floor(secondsRemaining / 3600);
+            const mins = Math.floor((secondsRemaining % 3600) / 60);
+            const secs = secondsRemaining % 60;
+            const formatted = 
+                String(hrs).padStart(2, '0') + ':' + 
+                String(mins).padStart(2, '0') + ':' + 
+                String(secs).padStart(2, '0');
+            document.getElementById('timer-display').textContent = formatted;
+        }
+
+        // Renderizar la cuadrícula de navegación lateral
+        function renderNavGrid() {
+            const grid = document.getElementById('question-nav-grid');
+            grid.innerHTML = '';
+            questions.forEach((q, idx) => {
+                const btn = document.createElement('button');
+                const isAnswered = userAnswers[idx] !== null;
+                const isCurrent = idx === currentIndex;
+                const isFlagged = flaggedQuestions[idx];
+
+                let classes = 'nav-grid-btn relative h-9 rounded border text-xs font-bold flex items-center justify-center ';
+                if (isCurrent) {
+                    classes += 'border-2 border-blue-700 bg-blue-50 text-blue-900 ';
+                } else if (isAnswered) {
+                    classes += 'bg-gray-600 text-white border-gray-700 ';
+                } else {
+                    classes += 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100 ';
+                }
+
+                btn.className = classes;
+                btn.textContent = idx + 1;
+                btn.onclick = () => loadQuestion(idx);
+
+                // Triángulo rojo de bandera si está marcada
+                if (isFlagged) {
+                    const flagDot = document.createElement('span');
+                    flagDot.className = 'absolute top-0 right-0 w-0 h-0 border-t-[8px] border-t-red-600 border-l-[8px] border-l-transparent';
+                    btn.appendChild(flagDot);
+                }
+
+                grid.appendChild(btn);
+            });
+        }
+
+        // Cargar pregunta actual en pantalla
+        function loadQuestion(index) {
+            currentIndex = index;
+            const q = questions[index];
+
+            // Actualizar panel lateral
+            document.getElementById('q-number-side').textContent = q.id;
+            document.getElementById('q-status-side').textContent = 
+                userAnswers[index] !== null ? 'Respuesta guardada' : 'Sin responder aún';
+
+            // Actualizar botón de bandera
+            const flagText = document.getElementById('flag-text');
+            const flagIcon = document.getElementById('flag-icon');
+            if (flaggedQuestions[index]) {
+                flagText.textContent = 'Quitar marca';
+                flagIcon.classList.add('text-red-600', 'fill-current');
+            } else {
+                flagText.textContent = 'Marcar pregunta';
+                flagIcon.classList.remove('text-red-600', 'fill-current');
+            }
+
+            // Contenido de la pregunta
+            document.getElementById('q-instruction').textContent = q.instruction;
+            document.getElementById('q-text').innerHTML = q.text;
+            document.getElementById('q-visual').innerHTML = q.visual || '';
+
+            // Opciones
+            const optionsContainer = document.getElementById('q-options');
+            optionsContainer.innerHTML = '';
+            const letters = ['a', 'b', 'c', 'd'];
+
+            q.options.forEach((optText, optIdx) => {
+                const isSelected = userAnswers[index] === optIdx;
+                const label = document.createElement('label');
+                label.className = `flex items-center space-x-3 p-3 rounded-lg border cursor-pointer transition ${
+                    isSelected 
+                        ? 'bg-blue-100/70 border-blue-400 font-medium' 
+                        : 'bg-white/60 hover:bg-white border-transparent hover:border-blue-200'
+                }`;
+
+                label.innerHTML = `
+                    <input type="radio" name="q_option" value="${optIdx}" ${isSelected ? 'checked' : ''} 
+                           onchange="selectOption(${optIdx})"
+                           class="w-4 h-4 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                    <span class="text-sm sm:text-base text-gray-800">
+                        <span class="font-semibold mr-1">${letters[optIdx]}.</span> ${optText}
+                    </span>
+                `;
+                optionsContainer.appendChild(label);
+            });
+
+            // Mostrar u ocultar "Quitar mi elección"
+            const clearContainer = document.getElementById('clear-choice-container');
+            if (userAnswers[index] !== null) {
+                clearContainer.classList.remove('hidden');
+            } else {
+                clearContainer.classList.add('hidden');
+            }
+
+            // Estado botones Anterior / Siguiente
+            document.getElementById('prev-btn').disabled = (index === 0);
+            const nextBtn = document.getElementById('next-btn');
+            if (index === questions.length - 1) {
+                nextBtn.textContent = 'Finalizar intento';
+                nextBtn.onclick = openConfirmModal;
+            } else {
+                nextBtn.textContent = 'Siguiente página';
+                nextBtn.onclick = nextQuestion;
+            }
+
+            renderNavGrid();
+            if (window.MathJax) {
+                MathJax.typesetPromise();
+            }
+        }
+
+        function selectOption(optIdx) {
+            userAnswers[currentIndex] = optIdx;
+            loadQuestion(currentIndex);
+        }
+
+        function clearSelection() {
+            userAnswers[currentIndex] = null;
+            loadQuestion(currentIndex);
+        }
+
+        function toggleFlag() {
+            flaggedQuestions[currentIndex] = !flaggedQuestions[currentIndex];
+            loadQuestion(currentIndex);
+        }
+
+        function prevQuestion() {
+            if (currentIndex > 0) loadQuestion(currentIndex - 1);
+        }
+
+        function nextQuestion() {
+            if (currentIndex < questions.length - 1) loadQuestion(currentIndex + 1);
+        }
+
+        // Modal de confirmación
+        function openConfirmModal() {
+            const unanswered = userAnswers.filter(a => a === null).length;
+            const warningEl = document.getElementById('modal-warning-text');
+            if (unanswered > 0) {
+                warningEl.innerHTML = `Tienes <b>${unanswered} pregunta(s) sin responder</b>. ¿Estás seguro de que deseas enviar todo y terminar el simulador?`;
+            } else {
+                warningEl.textContent = 'Has respondido todas las preguntas. Una vez que envíes el intento, verás tu calificación y las explicaciones detalladas.';
+            }
+            document.getElementById('confirm-modal').classList.remove('hidden');
+            document.getElementById('confirm-modal').classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            document.getElementById('confirm-modal').classList.remove('flex');
+        }
+
+        // Finalizar y calificar
+        function finishQuiz() {
+            closeConfirmModal();
+            clearInterval(timerInterval);
+
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('results-screen').classList.remove('hidden');
+
+            let correctCount = 0;
+            const letters = ['a', 'b', 'c', 'd'];
+            const reviewList = document.getElementById('review-list');
+            reviewList.innerHTML = '';
+
+            questions.forEach((q, idx) => {
+                const userAns = userAnswers[idx];
+                const isCorrect = userAns === q.correct;
+                if (isCorrect) correctCount++;
+
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-lg border-l-4 p-5 shadow-sm ${
+                    isCorrect ? 'border-green-500' : 'border-red-500'
+                }`;
+
+                const userText = userAns !== null 
+                    ? `${letters[userAns]}. ${q.options[userAns]}` 
+                    : '<span class="italic text-gray-400">Sin responder</span>';
+                const correctText = `${letters[q.correct]}. ${q.options[q.correct]}`;
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start gap-2 mb-2">
+                        <span class="font-bold text-gray-900">Pregunta ${q.id}</span>
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-full ${
+                            isCorrect ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                        }">
+                            ${isCorrect ? 'Correcta (1,00 / 1,00)' : 'Incorrecta (0,00 / 1,00)'}
+                        </span>
+                    </div>
+                    <p class="text-sm sm:text-base text-gray-800 mb-3">${q.text}</p>
+                    ${q.visual ? `<div class="mb-3">${q.visual}</div>` : ''}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm mb-3 bg-gray-50 p-3 rounded border border-gray-200">
+                        <div><span class="font-semibold text-gray-600">Tu respuesta:</span> ${userText}</div>
+                        <div><span class="font-semibold text-green-700">Respuesta correcta:</span> <span class="font-bold text-green-800">${correctText}</span></div>
+                    </div>
+                    <div class="bg-blue-50/70 border border-blue-100 rounded p-3 text-xs sm:text-sm text-gray-700">
+                        <span class="font-bold text-blue-900 block mb-1">Procedimiento paso a paso:</span>
+                        ${q.explanation}
+                    </div>
+                `;
+                reviewList.appendChild(card);
+            });
+
+            const total = questions.length;
+            const percent = Math.round((correctCount / total) * 100);
+
+            document.getElementById('res-score').textContent = `${correctCount} / ${total}`;
+            document.getElementById('res-percent').textContent = `${percent}%`;
+            document.getElementById('res-correct').textContent = correctCount;
+            document.getElementById('res-incorrect').textContent = total - correctCount;
+
+            if (window.MathJax) {
+                MathJax.typesetPromise();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetQuiz() {
+            currentIndex = 0;
+            userAnswers = new Array(questions.length).fill(null);
+            flaggedQuestions = new Array(questions.length).fill(false);
+            secondsRemaining = 35 * 60;
+            document.getElementById('results-screen').classList.add('hidden');
+            startQuiz();
+        }
+    </script>
+</body>
+</html>
